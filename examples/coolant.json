@@ -1,0 +1,9 @@
+{
+  "origin": "synthetic",
+  "encoding": "hex",
+  "queries": [
+    {"elapsed_ms": 0, "tx": "303130350D", "rx_chunks": ["34312030352038320D3E"], "expected_celsius": 90},
+    {"elapsed_ms": 1000, "tx": "303130350D", "rx_chunks": ["343120", "30352038320D", "3E"], "expected_celsius": 90},
+    {"elapsed_ms": 2000, "tx": "303130350D", "rx_chunks": ["4E4F20444154410D3E"], "expected_celsius": null}
+  ]
+}
