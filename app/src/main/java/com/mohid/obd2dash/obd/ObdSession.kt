@@ -256,16 +256,6 @@ class ObdSession(
         null
     }
 
-    /** Mode 04: clear stored codes and turn the MIL off. */
-    suspend fun clearTroubleCodes(): Boolean {
-        val raw = try {
-            send("04", SCAN_TIMEOUT_MS)
-        } catch (e: ObdTimeoutException) {
-            return false
-        }
-        return ElmProtocol.sanitize(raw).contains("44")
-    }
-
     /**
      * VIN first, calibration id as a tie-breaker, then a fingerprint of the
      * Mode 01 support bitmask. The fingerprint is only used when Mode 09 is
