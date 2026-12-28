@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OBD2 Dash"
+rootProject.name = "OBDLoop"
 include(":app")

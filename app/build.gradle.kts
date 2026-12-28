@@ -10,11 +10,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mohid.obd2dash"
+        applicationId = "org.obdloop.android"
         minSdk = 26
         targetSdk = 36
         versionCode = 11
-        versionName = "0.7.1"
+        versionName = "0.1.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

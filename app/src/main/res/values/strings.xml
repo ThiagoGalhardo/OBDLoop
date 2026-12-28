@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OBD2 Dash</string>
+    <string name="app_name">OBDLoop</string>
     <string name="channel_alerts_critical_name">Critical alerts</string>
     <string name="channel_alerts_critical_desc">Readings past a critical threshold while driving.</string>
     <string name="channel_alerts_warning_name">Warnings</string>
