@@ -105,6 +105,15 @@ class TripRepository(private val db: AppDatabase) {
         orderMetrics(keys)
     }
 
+    /** Bypass the chart cache and avoid loading routes or building chart series. */
+    internal suspend fun analysisData(tripId: Long): AnalysisData? {
+        val trip = db.tripDao().byId(tripId) ?: return null
+        if (trip.endedAt == null) return null
+        return AnalysisData(
+            trip, db.readingDao().forTrip(tripId), db.dtcEventDao().forTrip(tripId),
+        )
+    }
+
     /** Everything one trip's report or export needs, read in a single pass. */
     suspend fun snapshotForExport(tripId: Long): TripExportData? = withContext(Dispatchers.IO) {
         val trip = db.tripDao().byId(tripId) ?: return@withContext null

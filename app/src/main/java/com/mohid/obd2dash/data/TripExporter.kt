@@ -33,7 +33,7 @@ data class ExportedFile(
 
 enum class ExportFormat(val label: String, val blurb: String) {
     REPORT("Report", "A single self-contained page: tables, charts and the route, readable in any browser."),
-    CSV("Raw CSV", "Every logged sample as one row, for a spreadsheet or your own analysis."),
+    CSV("CSV with location", "All saved samples, including GPS coordinates when recorded."),
 }
 
 /**
@@ -79,6 +79,33 @@ class TripExporter(
         DateTimeFormatter.ofPattern("EEE d MMM yyyy 'at' HH:mm", Locale.UK)
     private val fileStamp: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm", Locale.UK)
+
+    suspend fun saveAnalysis(tripId: Long, destination: Uri) = withContext(Dispatchers.IO) {
+        val data = checkNotNull(repository.analysisData(tripId))
+        val stream = checkNotNull(context.contentResolver.openOutputStream(destination, "wt"))
+        AnalysisArchive.write(data, stream)
+    }
+
+    suspend fun shareAnalysis(tripId: Long): Intent = withContext(Dispatchers.IO) {
+        val data = checkNotNull(repository.analysisData(tripId))
+        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val expiry = System.currentTimeMillis() - 86_400_000L
+        dir.listFiles()?.filter { it.name.startsWith("OBDLoop-") && it.lastModified() < expiry }
+            ?.forEach { it.delete() }
+        val file = File.createTempFile("OBDLoop-", ".zip", dir)
+        try {
+            AnalysisArchive.write(data, file.outputStream())
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
+            Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }, "Share analysis ZIP")
+        } catch (failure: Exception) {
+            file.delete()
+            throw failure
+        }
+    }
 
     suspend fun export(tripId: Long, format: ExportFormat): ExportedFile? =
         withContext(Dispatchers.IO) {

@@ -1,5 +1,8 @@
 package com.mohid.obd2dash.ui.trips
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,6 +105,31 @@ fun TripDetailScreen(graph: AppGraph, tripId: Long, onBack: () -> Unit) {
     var shareMenuOpen by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
 
+    fun exportAnalysis(saved: Boolean = false, action: suspend () -> Unit) {
+        exporting = true
+        scope.launch {
+            try {
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                snackbarHost.showSnackbar("Export failed. Check storage and retry.")
+                return@launch
+            } finally {
+                exporting = false
+            }
+            if (saved) snackbarHost.showSnackbar("Analysis ZIP saved.")
+        }
+    }
+
+    val saveZip = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip"),
+    ) { uri ->
+        if (uri != null) exportAnalysis(saved = true) {
+            graph.tripExporter.saveAnalysis(tripId, uri)
+        }
+    }
+
     LaunchedEffect(tripId) {
         metricKeys = graph.tripRepository.recordedMetrics(tripId)
         selectedMetric = metricKeys.firstOrNull()
@@ -146,6 +174,22 @@ fun TripDetailScreen(graph: AppGraph, tripId: Long, onBack: () -> Unit) {
                             onDismissRequest = { shareMenuOpen = false },
                             containerColor = Panel,
                         ) {
+                            DropdownMenuItem(
+                                text = { Text("Save analysis ZIP · no GPS") },
+                                onClick = {
+                                    shareMenuOpen = false
+                                    saveZip.launch("OBDLoop-analysis.zip")
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Share analysis ZIP · no GPS") },
+                                onClick = {
+                                    shareMenuOpen = false
+                                    exportAnalysis {
+                                        context.startActivity(graph.tripExporter.shareAnalysis(tripId))
+                                    }
+                                },
+                            )
                             ExportFormat.entries.forEach { format ->
                                 DropdownMenuItem(
                                     text = {
