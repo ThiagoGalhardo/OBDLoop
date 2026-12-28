@@ -6,11 +6,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import androidx.core.content.ContextCompat
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Bundle
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -26,8 +24,6 @@ class LocationTracker(private val context: Context) {
 
     fun hasPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
@@ -37,20 +33,26 @@ class LocationTracker(private val context: Context) {
             return@callbackFlow
         }
 
-        val client = LocationServices.getFusedLocationProviderClient(context)
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, intervalMs)
-            .setMinUpdateIntervalMillis(intervalMs / 2)
-            .setWaitForAccurateLocation(false)
-            .build()
-
-        val callback = object : LocationCallback() {
-            override fun onLocationResult(result: LocationResult) {
-                result.lastLocation?.let { trySend(it) }
-            }
+        val manager = context.getSystemService(LocationManager::class.java)
+        val gps = LocationManager.GPS_PROVIDER
+        if (manager == null || gps !in manager.allProviders) {
+            close()
+            return@callbackFlow
         }
 
-        client.requestLocationUpdates(request, callback, context.mainLooper)
-        awaitClose { client.removeLocationUpdates(callback) }
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                trySend(location)
+            }
+
+            @Deprecated("Required on Android 8 and 9")
+            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+        }
+
+        manager.requestLocationUpdates(gps, intervalMs, 0f, listener, context.mainLooper)
+        awaitClose { manager.removeUpdates(listener) }
     }
 }
 

@@ -132,8 +132,6 @@ fun DashboardScreen(
                 NewVehicleDialog(
                     vin = prompt.vin,
                     label = prompt.label,
-                    identifying = prompt.identifying,
-                    identifyError = prompt.identifyError,
                     onTurbo = { graph.controller.answerVehiclePrompt(true) },
                     onNaturallyAspirated = { graph.controller.answerVehiclePrompt(false) },
                 )
@@ -478,8 +476,6 @@ private fun TripControls(
 private fun NewVehicleDialog(
     vin: String?,
     label: String?,
-    identifying: Boolean,
-    identifyError: String?,
     onTurbo: () -> Unit,
     onNaturallyAspirated: () -> Unit,
 ) {
@@ -495,24 +491,6 @@ private fun NewVehicleDialog(
                         color = Cyan,
                     )
                 }
-                if (identifying) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 6.dp),
-                    ) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.dp,
-                            color = Cyan,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            "Looking up the VIN…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextMuted,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
-                }
                 Text(
                     when {
                         vin != null -> "First time on this phone. VIN $vin."
@@ -521,14 +499,6 @@ private fun NewVehicleDialog(
                     },
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                identifyError?.let {
-                    Text(
-                        "Could not look the VIN up: $it You can type the model in Settings.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMuted,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
                 Text(
                     "Is the engine turbocharged? Boost and MAP polling are skipped on a naturally aspirated car, which keeps the gauges faster.",
                     modifier = Modifier.padding(top = 10.dp),

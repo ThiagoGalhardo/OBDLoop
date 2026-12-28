@@ -6,7 +6,6 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.os.SystemClock
 import android.util.Log
-import com.mohid.obd2dash.obd.ElmProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +25,7 @@ import java.util.UUID
 class BluetoothObdTransport(
     private val device: BluetoothDevice,
     private val adapter: BluetoothAdapter?,
+    private val onReceive: (ByteArray) -> Unit = {},
 ) : ObdTransport {
 
     private companion object {
@@ -85,30 +85,30 @@ class BluetoothObdTransport(
     }
 
     override suspend fun request(command: String, timeoutMs: Long): String = lock.withLock {
+        ReadOnlyCommands.checkAllowed(command)
         withContext(Dispatchers.IO) {
             val out = output ?: throw IOException("Transport is not open")
             val inp = input ?: throw IOException("Transport is not open")
 
-            discardPending(inp)
+            drainPending(inp)
             out.write((command + "\r").toByteArray(Charsets.US_ASCII))
             out.flush()
             readUntilPrompt(inp, command, timeoutMs)
         }
     }
 
-    /**
-     * Throws away anything left over from a timed-out previous command, so a
-     * late reply is never mistaken for the answer to this one.
-     */
-    private fun discardPending(inp: InputStream) {
+    /** Keep pending bytes separate from the next command's response. */
+    private fun drainPending(inp: InputStream) {
         val scratch = ByteArray(256)
         while (inp.available() > 0) {
-            if (inp.read(scratch) <= 0) break
+            val size = inp.read(scratch)
+            if (size <= 0) break
+            onReceive(scratch.copyOf(size))
         }
     }
 
     private suspend fun readUntilPrompt(inp: InputStream, command: String, timeoutMs: Long): String {
-        val sb = StringBuilder(64)
+        val reader = ElmReplyReader(onReceive)
         val buffer = ByteArray(256)
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
 
@@ -120,13 +120,10 @@ class BluetoothObdTransport(
             }
             val read = inp.read(buffer, 0, minOf(pending, buffer.size))
             if (read < 0) throw IOException("Adapter closed the stream")
-            for (i in 0 until read) {
-                val c = buffer[i].toInt().toChar()
-                if (c == ElmProtocol.PROMPT) return sb.toString()
-                sb.append(c)
-            }
+            reader.accept(buffer, read)
+            if (reader.complete) return reader.text()
         }
-        throw ObdTimeoutException(command, timeoutMs, sb.toString())
+        throw ObdTimeoutException(command, timeoutMs, reader.text())
     }
 
     override fun close() {

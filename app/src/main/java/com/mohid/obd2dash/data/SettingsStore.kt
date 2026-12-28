@@ -130,22 +130,15 @@ enum class GaugeAccent(val label: String, val color: Color) {
     LIME("Lime", Color(0xFFA6E22E)),
 }
 
-/** Fast and cheap enough to analyse a trip without thinking about it. */
-const val DEFAULT_AI_MODEL = "gemini-2.5-flash"
-
 data class AppSettings(
     val pollIntervalMs: Int = 300,
     val useFrameCountHint: Boolean = true,
     val demoMode: Boolean = false,
     val lastDeviceAddress: String? = null,
     val autoStartTripOnConnect: Boolean = false,
-    val liveMode: Boolean = false,
     val alertSoundEnabled: Boolean = true,
     val pressureUnit: PressureUnit = PressureUnit.BAR,
     val fuelUnit: FuelUnit = FuelUnit.KM_PER_LITRE,
-    /** Gemini API key, supplied by whoever owns the account. Empty disables analysis. */
-    val aiApiKey: String = "",
-    val aiModel: String = DEFAULT_AI_MODEL,
     val gaugeSkin: GaugeSkin = GaugeSkin.SHOWCASE,
     /**
      * One face per dial, used only when [gaugeSkin] is CUSTOM. Always four
@@ -188,12 +181,9 @@ class SettingsStore(private val context: Context) {
         val demoMode = booleanPreferencesKey("demoMode")
         val lastDeviceAddress = stringPreferencesKey("lastDeviceAddress")
         val autoStartTrip = booleanPreferencesKey("autoStartTrip")
-        val liveMode = booleanPreferencesKey("liveMode")
         val alertSound = booleanPreferencesKey("alertSound")
         val pressureUnit = stringPreferencesKey("pressureUnit")
         val fuelUnit = stringPreferencesKey("fuelUnit")
-        val aiApiKey = stringPreferencesKey("aiApiKey")
-        val aiModel = stringPreferencesKey("aiModel")
         val gaugeSkin = stringPreferencesKey("gaugeSkin")
         val perDialSkins = stringPreferencesKey("perDialSkins")
         val gaugeAccent = stringPreferencesKey("gaugeAccent")
@@ -209,7 +199,6 @@ class SettingsStore(private val context: Context) {
             demoMode = prefs[Keys.demoMode] ?: defaults.demoMode,
             lastDeviceAddress = prefs[Keys.lastDeviceAddress],
             autoStartTripOnConnect = prefs[Keys.autoStartTrip] ?: defaults.autoStartTripOnConnect,
-            liveMode = prefs[Keys.liveMode] ?: defaults.liveMode,
             alertSoundEnabled = prefs[Keys.alertSound] ?: defaults.alertSoundEnabled,
             pressureUnit = prefs[Keys.pressureUnit]
                 ?.let { name -> PressureUnit.entries.firstOrNull { it.name == name } }
@@ -217,8 +206,6 @@ class SettingsStore(private val context: Context) {
             fuelUnit = prefs[Keys.fuelUnit]
                 ?.let { name -> FuelUnit.entries.firstOrNull { it.name == name } }
                 ?: defaults.fuelUnit,
-            aiApiKey = prefs[Keys.aiApiKey].orEmpty(),
-            aiModel = prefs[Keys.aiModel]?.ifBlank { null } ?: defaults.aiModel,
             gaugeSkin = prefs[Keys.gaugeSkin]
                 ?.let { name -> GaugeSkin.entries.firstOrNull { it.name == name } }
                 ?: defaults.gaugeSkin,
@@ -281,14 +268,9 @@ class SettingsStore(private val context: Context) {
     suspend fun setFrameCountHint(value: Boolean) = edit { it[Keys.frameCountHint] = value }
     suspend fun setDemoMode(value: Boolean) = edit { it[Keys.demoMode] = value }
     suspend fun setAutoStartTrip(value: Boolean) = edit { it[Keys.autoStartTrip] = value }
-    suspend fun setLiveMode(value: Boolean) = edit { it[Keys.liveMode] = value }
     suspend fun setAlertSound(value: Boolean) = edit { it[Keys.alertSound] = value }
     suspend fun setPressureUnit(value: PressureUnit) = edit { it[Keys.pressureUnit] = value.name }
     suspend fun setFuelUnit(value: FuelUnit) = edit { it[Keys.fuelUnit] = value.name }
-
-    suspend fun setAiApiKey(value: String) = edit { it[Keys.aiApiKey] = value.trim() }
-
-    suspend fun setAiModel(value: String) = edit { it[Keys.aiModel] = value.trim() }
 
     suspend fun setGaugeSkin(value: GaugeSkin) = edit { it[Keys.gaugeSkin] = value.name }
 

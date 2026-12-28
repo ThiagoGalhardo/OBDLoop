@@ -59,9 +59,6 @@ import com.mohid.obd2dash.data.AppSettings
 import com.mohid.obd2dash.data.GaugeAccent
 import com.mohid.obd2dash.data.GaugeSkin
 import com.mohid.obd2dash.data.PressureUnit
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import com.mohid.obd2dash.data.DEFAULT_AI_MODEL
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.text.style.TextAlign
 import com.mohid.obd2dash.data.DIAL_LABELS
@@ -263,70 +260,6 @@ fun SettingsScreen(graph: AppGraph) {
         }
 
         item {
-            SectionLabel("AI analysis")
-        }
-        item {
-            Text(
-                "The trip report screen can send a drive to Google's Gemini API and ask an " +
-                    "engine specialist prompt what it makes of it. A summary is sent, not the raw " +
-                    "log, and the VIN is never included. Nothing leaves the phone until you press " +
-                    "the button on a trip.",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextMuted,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
-        item {
-            SettingsCard {
-                Column(Modifier.padding(14.dp)) {
-                    var key by remember(settings.aiApiKey) { mutableStateOf(settings.aiApiKey) }
-                    var visible by remember { mutableStateOf(false) }
-                    OutlinedTextField(
-                        value = key,
-                        onValueChange = { key = it },
-                        label = { Text("Gemini API key") },
-                        placeholder = { Text("AIza…") },
-                        singleLine = true,
-                        visualTransformation = if (visible) {
-                            VisualTransformation.None
-                        } else {
-                            PasswordVisualTransformation()
-                        },
-                        trailingIcon = {
-                            TextButton(onClick = { visible = !visible }) {
-                                Text(if (visible) "Hide" else "Show")
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    var model by remember(settings.aiModel) { mutableStateOf(settings.aiModel) }
-                    OutlinedTextField(
-                        value = model,
-                        onValueChange = { model = it },
-                        label = { Text("Model") },
-                        supportingText = { Text("Default is $DEFAULT_AI_MODEL.") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp),
-                    )
-                    if (key != settings.aiApiKey || model.trim() != settings.aiModel) {
-                        TextButton(
-                            onClick = {
-                                scope.launch {
-                                    store.setAiApiKey(key)
-                                    store.setAiModel(model.ifBlank { DEFAULT_AI_MODEL })
-                                }
-                            },
-                        ) {
-                            Text("Save")
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
             SectionLabel("Alerts")
         }
         item {
@@ -360,30 +293,6 @@ fun SettingsScreen(graph: AppGraph) {
         item {
             TextButton(onClick = { scope.launch { store.resetThresholds() } }) {
                 Text("Reset all thresholds to defaults", color = ZoneWarn)
-            }
-        }
-
-        item {
-            SectionLabel("Cloud sync")
-        }
-        item {
-            SettingsCard {
-                SwitchRow(
-                    title = "Live mode",
-                    subtitle = "Uploads in near real time instead of once per trip. Off by default " +
-                        "to save mobile data and battery. Needs Firebase configured.",
-                    checked = settings.liveMode,
-                    onCheckedChange = { scope.launch { store.setLiveMode(it) } },
-                )
-                RowDivider()
-                Column(Modifier.padding(14.dp)) {
-                    Text(
-                        "Firestore upload is not wired up yet. Drop a google-services.json into " +
-                            "app/ and the trip schema is already carrying a synced-at stamp for it.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMuted,
-                    )
-                }
             }
         }
 

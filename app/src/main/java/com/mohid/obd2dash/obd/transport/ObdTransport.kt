@@ -20,6 +20,7 @@ interface ObdTransport {
     /**
      * Writes [command] and reads back everything up to the `>` prompt.
      *
+     * @throws IllegalArgumentException before any I/O for a non-allowlisted command.
      * @throws ObdTimeoutException if the prompt does not arrive within [timeoutMs].
      * @throws IOException if the link itself failed.
      */

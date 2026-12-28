@@ -50,10 +50,10 @@ class SimulatedObdTransport(
     }
 
     override suspend fun request(command: String, timeoutMs: Long): String {
+        ReadOnlyCommands.checkAllowed(command)
         if (!opened) throw IllegalStateException("Transport is not open")
         delay(random.nextLong(latencyMs.first, latencyMs.last + 1))
-        val cmd = command.uppercase().replace(" ", "")
-        val body = respond(cmd)
+        val body = respond(command)
         return "$body\r\r>"
     }
 
